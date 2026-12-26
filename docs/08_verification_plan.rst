@@ -277,6 +277,8 @@ that support the safety concept. They are not test cases of a requirement, so th
    * - ``EXP_B_FOLLOWER``
      - Whether a following vehicle can stay clear of unintended braking within the limits
        (:need:`SG_ACC_002`, relies on :need:`AOU_ACC_011`)
+   * - ``EXP_B_STANDSTILL``
+     - The same with the faulty braking held to standstill, also below 25 km/h
 
 Not verified in MIL
 -------------------
