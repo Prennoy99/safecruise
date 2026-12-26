@@ -1,0 +1,20 @@
+id: S09_MAIN_OFF
+tc: TC_MIL_009
+title: Main switch off ends active control and clears the set speed
+duration_s: 20
+seed: 92
+ego: {speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 10.0, main_switch: false}
+  - {t: 12.0, main_switch: true}
+  - {t: 13.0, press: resume}
+criteria:
+  - {name: OFF within 100 ms of main switch off, check: within, after_s: 10.0, max_ms: 100,
+     when: {mode: OFF}, verifies: [SYS_ACC_003]}
+  - {name: request active cleared in the cycle of the message, check: within, after_s: 10.0,
+     max_ms: 0, when: {request_active: false}, verifies: [FSR_ACC_005, TSR_ACC_006]}
+  - {name: "set speed cleared, so RESUME is ignored", check: always, window: [13.0, 20],
+     when: {mode: STANDBY, set_speed_stored: false}, verifies: [SYS_ACC_006]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

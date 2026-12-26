@@ -1,0 +1,32 @@
+id: S05_LEAD_HARD_BRAKE
+tc: TC_MIL_005
+title: Lead brakes hard (6 m/s²), beyond ACC authority; ACC saturates and raises the TOR
+description: >
+  Checks the saturation at -3.5 m/s² and the takeover request, not collision avoidance
+  (brief §7.2). The scripted driver brakes 2 s after the lead starts braking.
+duration_s: 30
+seed: 5
+ego: {speed_kmh: 100}
+objects:
+  - name: lead
+    gap_m: 46.7
+    speed_kmh: 100
+    speed: [{t: 15.0, a: -6.0, v_kmh: 30}]
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+  - {t: 17.0, brake: true, decel_mps2: 8.0}
+criteria:
+  - {name: request saturates at -3.5 m/s², check: within, after_s: 15.0, max_ms: 2000,
+     when: {accel_request: ["<=", -3.49], request_active: true}, verifies: [SYS_ACC_032]}
+  - {name: takeover request at the deceleration limit, check: within, after_s: 15.0,
+     max_ms: 2000, when: {tor: true}, verifies: [SYS_ACC_032]}
+  - {name: takeover request whenever the true TTC is below 2.9 s (one radar cycle allowed),
+     check: implies, window: [0, 17.0], when: {ttc_s: ["<", 2.9]}, after_ms: 60,
+     then: {tor: true}, verifies: [FSR_ACC_012, TSR_ACC_015]}
+  - {name: sent request never below -3.5 m/s², check: kpi, kpi: request, min: -3.5,
+     verifies: [SYS_ACC_030]}
+  - {name: brake pedal ends the request in the same cycle, check: within, after_s: 17.0,
+     max_ms: 0, when: {request_active: false}, verifies: [TSR_ACC_007]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

@@ -1,0 +1,21 @@
+id: S08_OVERRIDE_SPEED
+tc: TC_MIL_008
+title: Accelerator override in ACTIVE_SPEED, then release
+duration_s: 30
+seed: 8
+ego: {speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 10.0, accel_pedal_pct: 30}
+  - {t: 15.0, accel_pedal_pct: 0}
+criteria:
+  - {name: OVERRIDE within 100 ms of the pedal, check: within, after_s: 10.0, max_ms: 100,
+     when: {mode: OVERRIDE}, verifies: [SYS_ACC_009]}
+  - {name: request active cleared in the same cycle, check: within, after_s: 10.0, max_ms: 0,
+     when: {request_active: false}, verifies: [FSR_ACC_007, TSR_ACC_009, SYS_ACC_009]}
+  - {name: no request during the override, check: never, window: [10.0, 14.99],
+     when: {request_active: true}, verifies: [TSR_ACC_009, SYS_ACC_033]}
+  - {name: back to ACTIVE_SPEED within 100 ms of the release, check: within, after_s: 15.0,
+     max_ms: 100, when: {mode: ACTIVE_SPEED, request_active: true}, verifies: [SYS_ACC_010]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

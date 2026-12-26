@@ -1,0 +1,30 @@
+id: S04_WEAK_BRAKES
+tc: TC_MIL_004
+title: Lead brakes moderately while the brakes deliver only 30 % (too little deceleration)
+duration_s: 40
+seed: 41
+ego: {speed_kmh: 100}
+objects:
+  - name: lead
+    gap_m: 46.7
+    speed_kmh: 100
+    speed: [{t: 15.0, a: -2.0, v_kmh: 60}]
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+faults:
+  - {type: actuator, t: 15.0, brake_gain: 0.3}
+criteria:
+  - {name: fault on too little deceleration, check: within, after_s: 15.0, max_ms: 3000,
+     when: {fault_latched: true}, verifies: [FSR_ACC_011, TSR_ACC_014]}
+  - {name: no fault before the brakes weaken, check: never, window: [0, 15.0],
+     when: {fault_latched: true}, verifies: [TSR_ACC_014]}
+  - {name: takeover request and FAULT shown in the cycle of the fault, check: implies,
+     when: {fault_latched: true}, then: {tor: true, mode: FAULT},
+     verifies: [FSR_ACC_016, TSR_ACC_019, SYS_ACC_015]}
+  - {name: negative request ramped out at 2.5 m/s³, check: kpi, kpi: request_jerk, max: 2.51,
+     verifies: [FSR_ACC_015, TSR_ACC_018]}
+  - {name: request active cleared once the ramp reaches 0, check: within, after_s: 15.0,
+     max_ms: 6000, when: {fault_latched: true, request_active: false},
+     verifies: [FSR_ACC_015, TSR_ACC_018]}

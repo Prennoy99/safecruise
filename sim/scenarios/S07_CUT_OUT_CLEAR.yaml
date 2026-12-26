@@ -1,0 +1,27 @@
+id: S07_CUT_OUT_CLEAR
+tc: TC_MIL_007
+title: Lead cuts out and the lane is clear; the ACC returns to the set speed
+duration_s: 45
+seed: 71
+ego: {speed_kmh: 80}
+objects:
+  - {name: lead, gap_m: 38.3, speed_kmh: 80, lane: [{t: 15.0, to_m: 3.5, duration_s: 2.0}]}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+  - {t: 2.0, press: resume}
+  - {t: 2.5, press: resume}
+  - {t: 3.0, press: resume}
+criteria:
+  - {name: follows the lead, check: always, window: [5, 15], when: {mode: ACTIVE_FOLLOW},
+     verifies: [SYS_ACC_008]}
+  - {name: ACTIVE_SPEED once the target is lost, check: within, after_s: 15.0, max_ms: 2500,
+     when: {mode: ACTIVE_SPEED, target_detected: false}, verifies: [SYS_ACC_029]}
+  - {name: speed within 2 km/h of the set speed again, check: kpi, kpi: speed_error_kmh,
+     window: [35, 45], max: 2.0, verifies: [SYS_ACC_029, SYS_ACC_023]}
+  - {name: sent request within -3.5 to +2.0 m/s², check: kpi, kpi: request, min: -3.5, max: 2.0,
+     verifies: [SYS_ACC_030]}
+  - {name: sent request changes at most 2.5 m/s³, check: kpi, kpi: request_jerk, max: 2.51,
+     verifies: [SYS_ACC_031]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

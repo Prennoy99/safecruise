@@ -1,0 +1,34 @@
+id: S10_SPEED_RANGE
+tc: TC_MIL_010
+title: Activation range 30-150 km/h; set speed capped at 150 km/h; active above 150 km/h
+duration_s: 60
+seed: 102
+ego: {speed_kmh: 156}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}            # above 150 km/h: stays in STANDBY
+  - {t: 2.0, brake: true, decel_mps2: 2.0}
+  - {t: 4.0, brake: false}
+  - {t: 6.0, press: set}            # about 133 km/h
+  - {t: 7.0, press: resume}
+  - {t: 7.5, press: resume}
+  - {t: 8.0, press: resume}
+  - {t: 8.5, press: resume}         # would be about 153 km/h: 150 km/h at most
+  - {t: 25.0, accel_pedal_pct: 70}
+  - {t: 33.0, accel_pedal_pct: 0}
+criteria:
+  - {name: SET above 150 km/h does not activate, check: always, window: [1.0, 5.99],
+     when: {mode: STANDBY, request_active: false}, verifies: [SYS_ACC_007]}
+  - {name: SET at about 133 km/h activates, check: within, after_s: 6.0, max_ms: 100,
+     when: {mode: ACTIVE_SPEED}, verifies: [SYS_ACC_004]}
+  - {name: set speed not above 150 km/h, check: always, window: [6.1, 60],
+     when: {set_speed_kmh: ["<=", 150.0]}, verifies: [SYS_ACC_026]}
+  - {name: set speed reaches 150 km/h, check: always, window: [8.7, 60],
+     when: {set_speed_kmh: 150.0}, verifies: [SYS_ACC_026]}
+  - {name: above 150 km/h after the override, check: always, window: [32.9, 33.0],
+     when: {ego_speed_kmh: [">", 152.0]}, verifies: []}
+  - {name: stays active above 150 km/h, check: always, window: [33.2, 60],
+     when: {mode: ACTIVE_SPEED, request_active: true}, verifies: [SYS_ACC_012]}
+  - {name: controls toward the set speed, check: kpi, kpi: speed_error_kmh, window: [50, 60],
+     max: 2.0, verifies: [SYS_ACC_012]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

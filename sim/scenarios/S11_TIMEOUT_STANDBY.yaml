@@ -1,0 +1,17 @@
+id: S11_TIMEOUT_STANDBY
+tc: TC_MIL_011
+title: VEH_Dyn lost for 100 ms in STANDBY; FAULT without TOR
+duration_s: 10
+seed: 111
+ego: {speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+faults:
+  - {type: drop, message: VEH_Dyn, t: 5.0, until: 5.1}
+criteria:
+  - {name: fault after 3 missed VEH_Dyn cycles, check: within, after_s: 4.99, max_ms: 30,
+     when: {fault_latched: true}, verifies: [FSR_ACC_009, TSR_ACC_012, SYS_ACC_037]}
+  - {name: FAULT within 100 ms, check: within, after_s: 5.0, max_ms: 100, when: {mode: FAULT},
+     verifies: [SYS_ACC_016]}
+  - {name: no takeover request in STANDBY, check: never, when: {tor: true},
+     verifies: [SYS_ACC_016]}

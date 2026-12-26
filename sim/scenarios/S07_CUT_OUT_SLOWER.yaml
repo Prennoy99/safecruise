@@ -1,0 +1,31 @@
+id: S07_CUT_OUT_SLOWER
+tc: TC_MIL_007
+title: Lead cuts out and reveals a slower vehicle ahead
+duration_s: 50
+seed: 7
+ego: {speed_kmh: 90}
+objects:
+  - {name: lead, gap_m: 42.5, speed_kmh: 90, lane: [{t: 8.0, to_m: 3.5, duration_s: 2.0}]}
+  - {name: slower, gap_m: 162.5, speed_kmh: 60}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+  - {t: 2.0, press: resume}
+  - {t: 2.5, press: resume}
+  - {t: 3.0, press: resume}
+criteria:
+  - {name: follows the first lead, check: always, window: [5, 8], when: {mode: ACTIVE_FOLLOW},
+     verifies: [SYS_ACC_008]}
+  - {name: slower vehicle selected after the cut-out, check: within, after_s: 8.0, max_ms: 2500,
+     when: {target_detected: true, target_range_m: [">", 70.0]}, verifies: [SYS_ACC_027]}
+  - {name: follows the slower vehicle, check: always, window: [20, 50],
+     when: {mode: ACTIVE_FOLLOW}, verifies: [SYS_ACC_008]}
+  - {name: distance within 10 % of the desired distance behind the slower vehicle, check: kpi,
+     kpi: gap_error_pct, window: [35, 50], max: 10.0, verifies: [SYS_ACC_028]}
+  - {name: no positive request sent while the monitor blocks, check: implies,
+     when: {mon_blocked: true, request_active: true}, then: {accel_request: ["<=", 0.0]},
+     verifies: [TSR_ACC_003]}
+  - {name: sent request within -3.5 to +2.0 m/s², check: kpi, kpi: request, min: -3.5, max: 2.0,
+     verifies: [SYS_ACC_030]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

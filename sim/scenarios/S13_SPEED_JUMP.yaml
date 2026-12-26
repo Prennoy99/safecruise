@@ -1,0 +1,16 @@
+id: S13_SPEED_JUMP
+tc: TC_MIL_013
+title: Ego speed jumps by about 9 km/h in one message
+duration_s: 15
+seed: 131
+ego: {speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+faults:
+  - {type: value, message: VEH_Dyn, signal: ego_speed_mps, t: 10.0, until: 10.01, value: 30.0}
+criteria:
+  - {name: fault in the cycle of the jump, check: within, after_s: 10.0, max_ms: 0,
+     when: {fault_latched: true}, verifies: [FSR_ACC_010, TSR_ACC_013]}
+  - {name: no fault before, check: never, window: [0, 9.99], when: {fault_latched: true},
+     verifies: [TSR_ACC_013]}

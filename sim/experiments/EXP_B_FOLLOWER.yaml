@@ -1,0 +1,40 @@
+id: EXP_B_FOLLOWER
+title: "ADR-010 Experiment B: follower behind unintended ACC braking within A-05"
+description: >
+  Ego at 100 km/h in ACTIVE_SPEED, no vehicle ahead; a follower 1.0 s behind. From
+  t = 10 s the controller's proposed request ramps to -3.5 m/s² at 2.5 m/s³ and holds;
+  the monitor is on and the ego driver does not intervene. Brake lights per AOU_ACC_011.
+  The follower reacts 1.5 s after the brake lights and brakes at up to 3.5 m/s², built up
+  at 10 m/s³. Pass: the follower never reaches the ego. Set up in ADR-010 before the run.
+duration_s: 30
+ideal_sensors: true
+ego: {speed_kmh: 100}
+follower: {gap_s: 1.0, reaction_s: 1.5, decel_mps2: 3.5, jerk_mps3: 10.0}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+faults:
+  - {type: controller_output, t: 10.0, a_mps2: -3.5, rate_mps3: 2.5}
+criteria:
+  - name: "closest distance between follower and ego stays above 0 m"
+    check: kpi
+    kpi: min_follower_gap_m
+    min: 0.001
+    verifies: [SG_ACC_002, AOU_ACC_011]
+  - name: "lowest time headway of the follower [s] (reported)"
+    check: kpi
+    kpi: min_follower_thw_s
+    window: [10.0, 30.0]
+    report_only: true
+    verifies: [SG_ACC_002]
+  - name: "the monitor does not detect the fault (it is within the limits) (reported)"
+    check: never
+    when: {fault_latched: true}
+    report_only: true
+    verifies: [SG_ACC_002]
+  - name: "lowest ego speed [km/h] (reported)"
+    check: kpi
+    kpi: ego_speed_kmh
+    window: [10.0, 30.0]
+    report_only: true
+    verifies: [SG_ACC_002]

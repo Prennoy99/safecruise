@@ -1,0 +1,34 @@
+id: S11_RADAR_TIMEOUT
+tc: TC_MIL_011
+title: Radar messages lost while following; FAULT with TOR; one CANCEL leaves FAULT
+duration_s: 30
+seed: 11
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 46.7, speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+  - {t: 18.0, press: cancel}
+faults:
+  - {type: drop, message: RDR_Obj1, t: 10.0, until: 15.0}
+  - {type: drop, message: RDR_Obj2, t: 10.0, until: 15.0}
+  - {type: drop, message: RDR_Obj3, t: 10.0, until: 15.0}
+  - {type: drop, message: RDR_Obj4, t: 10.0, until: 15.0}
+criteria:
+  - {name: fault after 3 missed radar cycles, check: within, after_s: 9.95, max_ms: 150,
+     min_ms: 150, when: {fault_latched: true}, verifies: [FSR_ACC_009, TSR_ACC_012, SYS_ACC_037]}
+  - {name: FAULT and TOR in the cycle of the fault, check: implies, when: {fault_latched: true},
+     then: {mode: FAULT, tor: true}, verifies: [SYS_ACC_015, FSR_ACC_016, TSR_ACC_019]}
+  - {name: no request while the fault is latched, check: implies, after_ms: 10,
+     when: {fault_latched: true}, then: {accel_request: ["<=", 0.0]},
+     verifies: [FSR_ACC_014, TSR_ACC_017]}
+  - {name: fault stays latched without CANCEL after the radar is back, check: always,
+     window: [10.2, 17.99], when: {fault_latched: true, mode: FAULT},
+     verifies: [FSR_ACC_013, TSR_ACC_016]}
+  - {name: one CANCEL releases the fault and leaves FAULT within 100 ms, check: within,
+     after_s: 18.0, max_ms: 100, when: {mode: STANDBY, fault_latched: false},
+     verifies: [SYS_ACC_017, FSR_ACC_013, TSR_ACC_016]}
+  - {name: no request after leaving FAULT, check: never, window: [18.0, 30],
+     when: {request_active: true}, verifies: [FSR_ACC_005]}
