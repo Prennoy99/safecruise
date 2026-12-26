@@ -103,7 +103,7 @@ Fault detection
 
 .. fsr:: Request only after driver activation
    :id: FSR_ACC_005
-   :status: approved
+   :status: draft
    :derives_from: SG_ACC_001, SG_ACC_002, SG_ACC_004
    :allocated_to: ARC_ACC_MON
    :asil: C
@@ -111,11 +111,13 @@ Fault detection
 
    The ACC system shall send an acceleration request only after a press of SET or RESUME
    that came later than the last brake pedal press, CANCEL press, main switch off,
-   reported fault and start of the ECU.
+   reported fault and start of the ECU, except that a reported fault does not end the ramp
+   of :need:`FSR_ACC_015`.
 
    Covers unintended activation, which the HARA rates as part of M1 and M2 (ADR-003),
    and "no request after CANCEL" in the safe state of ``SG_ACC_004``. The accelerator
-   override does not end the activation; the brake pedal does.
+   override does not end the activation; the brake pedal does. The exception covers the
+   fault only: brake pedal, CANCEL and main switch off end the ramp as well (ADR-011).
 
 .. fsr:: Brake pedal and CANCEL end the request
    :id: FSR_ACC_006

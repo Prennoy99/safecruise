@@ -14,6 +14,8 @@ radar range rate       ±0.03      ±0.03 m/s   ±0.1 m/s (010)   —
 radar lateral offset   ±0.2 m     ±0.05 m     ±0.5 m (010)     0.2 m
 =====================  =========  ==========  ===============  =========================
 
+A reported range or ego speed is never negative: the signals cannot carry a value below 0.
+
 The radar reports objects ahead within 150 m that have been seen moving (A-08,
 ``AOU_ACC_008``, ``AOU_ACC_009``), up to 4, nearest first; an object keeps its slot while
 it is reported.
@@ -68,7 +70,7 @@ class Radar:
             b = self._bias[slot_id]
             out.append(
                 RdrObj(
-                    range_m=f32(r + b[0] + self._noise(0.1)),
+                    range_m=f32(max(0.0, r + b[0] + self._noise(0.1))),
                     range_rate_mps=f32(o.v - ego_v + b[1] + self._noise(0.03)),
                     lateral_m=f32(o.lateral + b[2] + self._noise(0.05)),
                     object_id=slot_id,

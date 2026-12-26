@@ -16,8 +16,18 @@ from sim.mil_controller.block import BlockHold, block_condition
 from sim.mil_controller.ecu import RUN_ORDER
 from sim.mil_controller.hmi import Hmi
 from sim.mil_controller.params import JERK_STEP, AccMode, f32
-from sim.mil_controller.rte import HmiBtn, Proposal, RdrObj, RteInputs, RxStatus
+from sim.mil_controller.rte import (
+    HmiBtn,
+    MonitorOutput,
+    Proposal,
+    RdrObj,
+    RteInputs,
+    RxStatus,
+    VehDyn,
+)
 from sim.plant.vehicle import DriverPedals, EgoVehicle
+from sim.sensors.sensors import Radar
+from sim.traffic.objects import TrafficObject
 
 ROOT = Path(__file__).resolve().parents[2]
 MODES_SYSML = ROOT / "model" / "sysml" / "AccModes.sysml"
@@ -129,6 +139,7 @@ def test_age_and_received_once() -> None:
 
 
 # ------------------------------------------------------------------ Hmi (SYS_ACC_019)
+@pytest.mark.tc("TC_MIL_016")
 def test_debounce_two_messages_and_no_repeat() -> None:
     hmi = Hmi()
     on = RxStatus(received_once=True, new_data=True)
@@ -196,6 +207,56 @@ def test_monitor_jerk_and_limit_check(proposals, fault) -> None:
 
 def test_jerk_step_is_a06() -> None:
     assert float(JERK_STEP) == pytest.approx(2.5 * 0.01)
+
+
+# ------------------------------------------------------------------ AccMon fault ramp (ADR-011)
+@pytest.mark.parametrize(
+    ("action", "ends"),
+    [
+        ({}, False),
+        ({"set_pressed": True}, False),
+        ({"brake_pressed": True}, True),
+        ({"cancel_pressed": True}, True),
+        ({"main_switch_on": False}, True),
+        ({"accel_pedal_pct": f32(20.0)}, True),
+    ],
+)
+def test_driver_actions_during_the_fault_ramp(action, ends) -> None:
+    """TSR_ACC_006, 007, 009, 018: a fault does not end the ramp of a negative request,
+    every driver action that ends ACC control does, in the same cycle."""
+    mon = AccMon()
+
+    def cycle(a: float, fault: bool = False, **driver) -> MonitorOutput:
+        inp = RteInputs()
+        inp.veh = VehDyn(ego_speed_mps=f32(25.0))
+        inp.hmi = HmiBtn(main_switch_on=True)
+        for name, value in driver.items():
+            setattr(inp.hmi if hasattr(inp.hmi, name) else inp.veh, name, value)
+        inp.hmi_rx = RxStatus(received_once=True, new_data=True)
+        inp.veh_rx = RxStatus(received_once=True, e2e_fault=fault)
+        return mon.run(inp, Proposal(f32(a), True, False, AccMode.ACTIVE_FOLLOW))
+
+    a = 0.0
+    cycle(a, set_pressed=True)
+    for _ in range(80):
+        a -= 0.025
+        cycle(a)
+    out = cycle(a, fault=True)
+    assert out.fault_latched and out.request_active and out.accel_request == pytest.approx(-2.0)
+    out = cycle(a, **action)
+    assert out.request_active != ends
+    assert out.accel_request == pytest.approx(0.0 if ends else -1.975)
+
+
+# ------------------------------------------------------------------ radar model
+def test_radar_range_is_never_negative() -> None:
+    """ADR-011: noise near 0 m must not give a value the signal cannot carry."""
+    lead = TrafficObject(name="lead", object_id=1, x=0.05, v=20.0)
+    ranges = []
+    for seed in range(20):
+        radar = Radar(np.random.default_rng(seed))
+        ranges += [float(radar.measure(0.0, 20.0, [lead], set())[0].range_m) for _ in range(20)]
+    assert min(ranges) == 0.0
 
 
 # ------------------------------------------------------------------ plant (A-10)

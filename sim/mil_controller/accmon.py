@@ -250,7 +250,9 @@ class AccMon:
                     sent = min(sent, ZERO)  # TSR_ACC_003
             else:
                 sent = ZERO
-        if brake or cancel or pedal:  # TSR_ACC_007, TSR_ACC_009: driver precedence
+        # Driver precedence, also during the ramp after a fault: TSR_ACC_006 (main switch
+        # off), TSR_ACC_007 (brake pedal, CANCEL), TSR_ACC_009 (accelerator).
+        if driver_ends or pedal:
             sent, active = ZERO, False
             self._ramp_out = False
         if not active:

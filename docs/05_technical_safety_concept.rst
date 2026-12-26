@@ -113,7 +113,7 @@ Driver precedence and activation
 
 .. tsr:: Monitor activation record
    :id: TSR_ACC_006
-   :status: approved
+   :status: draft
    :derives_from: FSR_ACC_005
    :allocated_to: ARC_ACC_MON
    :asil: C
@@ -121,12 +121,14 @@ Driver precedence and activation
 
    The AccMon component shall set the request active flag only while it has read SET or
    RESUME pressed in ``HMI_Btn`` later than the last brake pedal pressed in ``VEH_Dyn``,
-   CANCEL pressed, main switch off, latched fault and its own initialisation.
+   CANCEL pressed, main switch off, latched fault and its own initialisation, except that a
+   latched fault does not end the ramp of :need:`TSR_ACC_018`.
 
    The monitor reads the raw button and pedal signals, not ``Hmi``. The record is also
    the monitor's view of "ACC engaged" for :need:`TSR_ACC_019`. Known weakness: a SET
    press that the controller ignores (for example below 30 km/h) still enables the
-   monitor until the next brake pedal or CANCEL press.
+   monitor until the next brake pedal or CANCEL press. The exception keeps the safe state of
+   ``SG_ACC_002``; every driver action in the list still clears the flag at once (ADR-011).
 
 .. tsr:: Monitor brake pedal and CANCEL
    :id: TSR_ACC_007
