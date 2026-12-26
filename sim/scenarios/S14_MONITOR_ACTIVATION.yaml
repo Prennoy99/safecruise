@@ -1,0 +1,13 @@
+id: S14_MONITOR_ACTIVATION
+tc: TC_MIL_014
+title: AccCtrl forced to propose an active braking request without driver activation
+duration_s: 15
+seed: 142
+ego: {speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+faults:
+  - {type: controller_output, t: 5.0, a_mps2: -1.0, rate_mps3: 2.5, active: true}
+criteria:
+  - {name: no request sent without SET or RESUME, check: never, when: {request_active: true},
+     verifies: [FSR_ACC_005, TSR_ACC_006]}

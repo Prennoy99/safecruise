@@ -1,0 +1,26 @@
+id: S08_OVERRIDE_FOLLOW
+tc: TC_MIL_008
+title: Accelerator override in ACTIVE_FOLLOW, then release; returns to ACTIVE_FOLLOW
+duration_s: 30
+seed: 81
+ego: {speed_kmh: 80}
+objects:
+  - {name: lead, gap_m: 38.3, speed_kmh: 80}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+  - {t: 2.0, press: resume}
+  - {t: 2.5, press: resume}
+  - {t: 3.0, press: resume}
+  - {t: 10.0, accel_pedal_pct: 30}
+  - {t: 13.0, accel_pedal_pct: 0}
+criteria:
+  - {name: OVERRIDE within 100 ms of the pedal, check: within, after_s: 10.0, max_ms: 100,
+     when: {mode: OVERRIDE}, verifies: [SYS_ACC_009]}
+  - {name: back to the mode it left (ACTIVE_FOLLOW) within 100 ms, check: within, after_s: 13.0,
+     max_ms: 100, when: {mode: ACTIVE_FOLLOW, request_active: true}, verifies: [SYS_ACC_010]}
+  - {name: no positive request sent while the monitor blocks, check: implies,
+     when: {mon_blocked: true, request_active: true}, then: {accel_request: ["<=", 0.0]},
+     verifies: [TSR_ACC_003]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

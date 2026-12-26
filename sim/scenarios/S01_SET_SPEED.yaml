@@ -1,0 +1,57 @@
+id: S01_SET_SPEED
+tc: TC_MIL_001
+title: Free driving, set speed change up and down, time gap selection
+duration_s: 70
+seed: 1
+ego: {speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}          # captures about 99 km/h (the car coasts before)
+  - {t: 20.0, press: resume}      # +5 km/h
+  - {t: 20.5, press: resume}      # +5 km/h
+  - {t: 40.0, press: set}         # -5 km/h, three times
+  - {t: 40.5, press: set}
+  - {t: 41.0, press: set}
+  - {t: 55.0, press: gap_plus}    # 1.5 -> 2.0 s
+  - {t: 55.5, press: gap_plus}    # stays at 2.0 s
+  - {t: 57.0, press: gap_minus}   # 2.0 -> 1.5 -> 1.0 -> stays at 1.0 s
+  - {t: 57.5, press: gap_minus}
+  - {t: 58.0, press: gap_minus}
+criteria:
+  - {name: STANDBY within 100 ms of main switch on, check: within, after_s: 0.2, max_ms: 100,
+     when: {mode: STANDBY}, verifies: [SYS_ACC_002]}
+  - {name: ACTIVE_SPEED with request within 100 ms of SET, check: within, after_s: 1.0,
+     max_ms: 100, when: {mode: ACTIVE_SPEED, request_active: true}, verifies: [SYS_ACC_004]}
+  - {name: set speed is the ego speed at SET (about 99 km/h), check: always, window: [1.1, 19.9],
+     when: {set_speed_kmh: [">=", 97.5], set_speed_stored: true}, verifies: [SYS_ACC_004]}
+  - {name: set speed at most the ego speed at SET, check: always, window: [1.1, 19.9],
+     when: {set_speed_kmh: ["<=", 100.0]}, verifies: [SYS_ACC_004]}
+  - {name: speed within 2 km/h of set speed in steady state, check: kpi, kpi: speed_error_kmh,
+     window: [11, 19.9], max: 2.0, verifies: [SYS_ACC_023]}
+  - {name: two RESUME presses raise the set speed by 10 km/h, check: always, window: [21, 39.9],
+     when: {set_speed_kmh: [">=", 107.5]}, verifies: [SYS_ACC_026]}
+  - {name: "... and not more", check: always, window: [21, 39.9],
+     when: {set_speed_kmh: ["<=", 110.0]}, verifies: [SYS_ACC_026]}
+  - {name: speed within 2 km/h of the raised set speed, check: kpi, kpi: speed_error_kmh,
+     window: [31, 39.9], max: 2.0, verifies: [SYS_ACC_023]}
+  - {name: three SET presses lower the set speed by 15 km/h, check: always, window: [41.5, 70],
+     when: {set_speed_kmh: [">=", 92.5]}, verifies: [SYS_ACC_025]}
+  - {name: "... and not more", check: always, window: [41.5, 70],
+     when: {set_speed_kmh: ["<=", 95.0]}, verifies: [SYS_ACC_025]}
+  - {name: speed within 2 km/h of the lowered set speed, check: kpi, kpi: speed_error_kmh,
+     window: [52, 70], max: 2.0, verifies: [SYS_ACC_023]}
+  - {name: default time gap 1.5 s after main switch on, check: always, window: [0.3, 54.9],
+     when: {time_gap_s: 1.5}, verifies: [SYS_ACC_020]}
+  - {name: gap + twice ends at 2.0 s, check: always, window: [56, 56.9], when: {time_gap_s: 2.0},
+     verifies: [SYS_ACC_020]}
+  - {name: gap - three times ends at 1.0 s, check: always, window: [58.5, 70],
+     when: {time_gap_s: 1.0}, verifies: [SYS_ACC_020]}
+  - {name: sent request within -3.5 to +2.0 m/s², check: kpi, kpi: request, min: -3.5, max: 2.0,
+     verifies: [SYS_ACC_030]}
+  - {name: sent request changes at most 2.5 m/s³, check: kpi, kpi: request_jerk, max: 2.51,
+     verifies: [SYS_ACC_031]}
+  - {name: proposal within limits, check: kpi, kpi: proposed, min: -3.5, max: 2.0,
+     verifies: [TSR_ACC_001]}
+  - {name: proposal changes at most 0.025 m/s² per cycle, check: kpi, kpi: proposed_jerk,
+     max: 2.51, verifies: [TSR_ACC_001]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

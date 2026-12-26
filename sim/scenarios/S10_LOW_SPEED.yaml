@@ -1,0 +1,32 @@
+id: S10_LOW_SPEED
+tc: TC_MIL_010
+title: Lead slows to 15 km/h; below 25 km/h the ACC hands over with a TOR
+duration_s: 40
+seed: 10
+ego: {speed_kmh: 50}
+objects:
+  - name: lead
+    gap_m: 25.8
+    speed_kmh: 50
+    speed: [{t: 10.0, a: -1.0, v_kmh: 15}]
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+  - {t: 2.0, press: resume}
+  - {t: 22.0, brake: true, decel_mps2: 2.0}  # takes over after the TOR (ADR-011)
+criteria:
+  - {name: STANDBY with TOR within 100 ms once ego speed is below 25 km/h (true speed below
+       24.4 km/h allows for the 0.6 km/h sensor error), check: implies, when: {ego_speed_kmh: ["<", 24.4]},
+     window: [0, 21.99], after_ms: 100, then: {mode: STANDBY, tor: true}, verifies: [SYS_ACC_013]}
+  - {name: request ramped to 0 at no more than 2.5 m/s³ before it is cleared, check: kpi,
+     kpi: request_jerk, max: 2.51, verifies: [SYS_ACC_024]}
+  - {name: request active cleared after the ramp, check: always, window: [19.5, 40],
+     when: {request_active: false}, verifies: [SYS_ACC_024, SYS_ACC_033]}
+  - {name: TOR stays until the driver acts, check: always, window: [19.5, 21.99], when: {tor: true},
+     verifies: [SYS_ACC_013]}
+  - {name: TOR ends when the driver brakes (ADR-011), check: always, window: [22.1, 40],
+     when: {tor: false}, verifies: []}
+  - {name: lowest distance to the lead in m, check: kpi, kpi: min_gap_m, report_only: true,
+     verifies: []}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

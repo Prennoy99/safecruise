@@ -1,8 +1,8 @@
 Safety goals
 ============
 
-:Status: draft. Wording, ASIL, safe state and FTTI agreed by pb (ADR-000 D-17); each
-         goal stays ``draft`` until pb approves it.
+:Status: approved. Wording, ASIL, safe state and FTTI agreed by pb (ADR-000 D-17); the
+         status of each goal is in its entry.
 :Applies: ISO 26262-3, clause 6 (safety goals), as applied concepts only
 
 One safety goal per malfunctioning behaviour of the HARA (:doc:`01_hara`). Each goal

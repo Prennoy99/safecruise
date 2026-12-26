@@ -1,0 +1,32 @@
+id: S03_SINE_LEAD
+tc: TC_MIL_003
+title: Steady following, lead speed varies sinusoidally, then constant
+duration_s: 70
+seed: 3
+ego: {speed_kmh: 80}
+objects:
+  - name: lead
+    gap_m: 38.3
+    speed_kmh: 80
+    speed:
+      - {t: 5.0, sine: {amp_kmh: 10.0, period_s: 20.0}}
+      - {t: 45.0, a: 0.0}           # two full periods: back at 80 km/h, then constant
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}         # set speed about 100 km/h, above the lead
+  - {t: 2.0, press: resume}
+  - {t: 2.5, press: resume}
+  - {t: 3.0, press: resume}
+criteria:
+  - {name: follows the lead throughout, check: always, window: [10, 70],
+     when: {mode: ACTIVE_FOLLOW}, verifies: [SYS_ACC_008]}
+  - {name: distance within 10 % of the desired distance once the lead is constant, check: kpi,
+     kpi: gap_error_pct, window: [61, 70], max: 10.0, verifies: [SYS_ACC_028]}
+  - {name: lowest time headway while the lead varies in s, check: kpi, kpi: min_thw_s,
+     window: [5, 45], report_only: true, verifies: []}
+  - {name: sent request within -3.5 to +2.0 m/s², check: kpi, kpi: request, min: -3.5, max: 2.0,
+     verifies: [SYS_ACC_030]}
+  - {name: sent request changes at most 2.5 m/s³, check: kpi, kpi: request_jerk, max: 2.51,
+     verifies: [SYS_ACC_031]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

@@ -1,0 +1,25 @@
+id: S12_E2E_CRC
+tc: TC_MIL_012
+title: "E2E: crc on VEH_Dyn, 2 frames (discarded) then 3 frames (fault)"
+duration_s: 30
+seed: 12
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 46.7, speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+faults:
+  - {type: crc, message: VEH_Dyn, t: 10.0, count: 2}
+  - {type: crc, message: VEH_Dyn, t: 20.0, count: 3}
+criteria:
+  - {name: 2 bad frames are discarded without a fault, check: never, window: [0, 19.99],
+     when: {fault_latched: true}, verifies: [SYS_ACC_036, TSR_ACC_010]}
+  - {name: the held value is used while frames are discarded, check: always,
+     window: [10.0, 10.05], when: {request_active: true}, verifies: [SYS_ACC_036]}
+  - {name: 3 consecutive bad frames give a fault in the cycle of the third, check: within,
+     after_s: 20.0, max_ms: 20, min_ms: 20, when: {fault_latched: true},
+     verifies: [FSR_ACC_008, TSR_ACC_010, TSR_ACC_012]}
+  - {name: FAULT and TOR in the cycle of the fault, check: implies, when: {fault_latched: true},
+     then: {mode: FAULT, tor: true}, verifies: [FSR_ACC_016, TSR_ACC_019]}

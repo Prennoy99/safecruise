@@ -1,0 +1,36 @@
+id: S06_CUT_IN
+tc: TC_MIL_006
+title: Close cut-in from the adjacent lane at 25 m
+duration_s: 40
+seed: 6
+ego: {speed_kmh: 100}
+objects:
+  - name: cutter
+    gap_m: 50
+    speed_kmh: 90
+    lateral_m: 3.5
+    lane: [{t: 10.0, to_m: 0.0, duration_s: 2.0}]
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+criteria:
+  - {name: vehicle in the adjacent lane is not selected, check: never, window: [1.0, 10.0],
+     when: {target_detected: true}, verifies: [SYS_ACC_027]}
+  - {name: vehicle in the adjacent lane does not block acceleration, check: never,
+     window: [1.0, 10.0], when: {mon_blocked: true}, verifies: [FSR_ACC_002, TSR_ACC_003]}
+  - {name: cut-in vehicle selected once within 1.8 m (about 1 s after the move starts),
+     check: within, after_s: 10.0, max_ms: 1300, when: {target_detected: true},
+     verifies: [SYS_ACC_027]}
+  - {name: ACTIVE_FOLLOW behind the cut-in vehicle, check: within, after_s: 10.0, max_ms: 2000,
+     when: {mode: ACTIVE_FOLLOW}, verifies: [SYS_ACC_008]}
+  - {name: no positive request sent while the monitor blocks, check: implies,
+     when: {mon_blocked: true, request_active: true}, then: {accel_request: ["<=", 0.0]},
+     verifies: [FSR_ACC_002, TSR_ACC_003]}
+  - {name: controller proposes no positive request while blocked, check: implies,
+     when: {mon_blocked: true}, then: {proposed_request: ["<=", 0.0]}, verifies: [TSR_ACC_004]}
+  - {name: distance within 10 % of the desired distance after settling, check: kpi,
+     kpi: gap_error_pct, window: [30, 40], max: 10.0, verifies: [SYS_ACC_028]}
+  - {name: lowest distance in m, check: kpi, kpi: min_gap_m, report_only: true, verifies: []}
+  - {name: sent request within -3.5 to +2.0 m/s², check: kpi, kpi: request, min: -3.5, max: 2.0,
+     verifies: [SYS_ACC_030]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

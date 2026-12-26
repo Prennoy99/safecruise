@@ -1,0 +1,24 @@
+id: S11_STARTUP
+tc: TC_MIL_011
+title: Radar not yet received at start; activation inhibited, no fault
+duration_s: 10
+seed: 112
+ego: {speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 5.0, press: set}
+faults:
+  - {type: drop, message: RDR_Obj1, t: 0.0, until: 3.0}
+  - {type: drop, message: RDR_Obj2, t: 0.0, until: 3.0}
+  - {type: drop, message: RDR_Obj3, t: 0.0, until: 3.0}
+  - {type: drop, message: RDR_Obj4, t: 0.0, until: 3.0}
+criteria:
+  - {name: starts in OFF, check: always, window: [0.0, 0.2], when: {mode: OFF},
+     verifies: [SYS_ACC_018]}
+  - {name: never-received radar inhibits activation, check: always, window: [0.3, 4.99],
+     when: {mode: STANDBY, request_active: false}, verifies: [SYS_ACC_018, SYS_ACC_004]}
+  - {name: never-received radar is not a fault, check: never, when: {fault_latched: true},
+     verifies: [SYS_ACC_018]}
+  - {name: activation once all messages were received, check: within, after_s: 5.0,
+     max_ms: 100, when: {mode: ACTIVE_SPEED}, verifies: [SYS_ACC_004]}

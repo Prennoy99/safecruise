@@ -1,0 +1,21 @@
+id: S09_CANCEL
+tc: TC_MIL_009
+title: CANCEL ends active control while following
+duration_s: 20
+seed: 91
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 46.7, speed_kmh: 90}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 10.0, press: cancel}
+criteria:
+  - {name: request active cleared in the cycle of the CANCEL message, check: within,
+     after_s: 10.0, max_ms: 0, when: {request_active: false},
+     verifies: [FSR_ACC_006, TSR_ACC_007]}
+  - {name: STANDBY within 100 ms, check: within, after_s: 10.0, max_ms: 100,
+     when: {mode: STANDBY}, verifies: [SYS_ACC_011, TSR_ACC_008]}
+  - {name: no request after CANCEL, check: never, window: [10.0, 20],
+     when: {request_active: true}, verifies: [FSR_ACC_005, TSR_ACC_006, SYS_ACC_033]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

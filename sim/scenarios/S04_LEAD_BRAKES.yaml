@@ -1,0 +1,28 @@
+id: S04_LEAD_BRAKES
+tc: TC_MIL_004
+title: Lead brakes moderately (2 m/s² from 100 to 60 km/h), within ACC authority
+duration_s: 60
+seed: 4
+ego: {speed_kmh: 100}
+objects:
+  - name: lead
+    gap_m: 46.7
+    speed_kmh: 100
+    speed: [{t: 15.0, a: -2.0, v_kmh: 60}]
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+criteria:
+  - {name: no takeover request within the ACC authority, check: never, when: {tor: true},
+     verifies: [SYS_ACC_032]}
+  - {name: follows the lead throughout, check: always, window: [10, 60],
+     when: {mode: ACTIVE_FOLLOW}, verifies: [SYS_ACC_008]}
+  - {name: distance within 10 % of the desired distance after the lead settles, check: kpi,
+     kpi: gap_error_pct, window: [45, 60], max: 10.0, verifies: [SYS_ACC_028]}
+  - {name: lowest time headway in s, check: kpi, kpi: min_thw_s, report_only: true, verifies: []}
+  - {name: sent request within -3.5 to +2.0 m/s², check: kpi, kpi: request, min: -3.5, max: 2.0,
+     verifies: [SYS_ACC_030]}
+  - {name: sent request changes at most 2.5 m/s³, check: kpi, kpi: request_jerk, max: 2.51,
+     verifies: [SYS_ACC_031]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

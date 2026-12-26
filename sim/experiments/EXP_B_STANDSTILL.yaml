@@ -1,0 +1,41 @@
+id: EXP_B_STANDSTILL
+title: "ADR-010 Experiment B: follower behind unintended ACC braking held to standstill"
+description: >
+  EXP_B_FOLLOWER with one difference: the faulty controller also keeps its request active
+  below 25 km/h, so the braking holds until the end of the run, as ADR-010 sets it up. In
+  EXP_B_FOLLOWER the ACC drops out below 25 km/h and ends the braking. Added after the
+  first runs, with the pass criterion of ADR-010 unchanged. The ego stops at about 19 s;
+  500 ms later the monitor reports too little deceleration, which no longer matters.
+duration_s: 30
+ideal_sensors: true
+ego: {speed_kmh: 100}
+follower: {gap_s: 1.0, reaction_s: 1.5, decel_mps2: 3.5, jerk_mps3: 10.0}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+faults:
+  - {type: controller_output, t: 10.0, a_mps2: -3.5, rate_mps3: 2.5, active: true}
+criteria:
+  - name: "closest distance between follower and ego stays above 0 m"
+    check: kpi
+    kpi: min_follower_gap_m
+    min: 0.001
+    verifies: [SG_ACC_002, AOU_ACC_011]
+  - name: "lowest time headway of the follower [s] (reported)"
+    check: kpi
+    kpi: min_follower_thw_s
+    window: [10.0, 30.0]
+    report_only: true
+    verifies: [SG_ACC_002]
+  - name: "the monitor does not detect the fault while the ego moves (reported)"
+    check: never
+    window: [10.0, 19.0]
+    when: {fault_latched: true}
+    report_only: true
+    verifies: [SG_ACC_002]
+  - name: "lowest ego speed [km/h] (reported)"
+    check: kpi
+    kpi: ego_speed_kmh
+    window: [10.0, 30.0]
+    report_only: true
+    verifies: [SG_ACC_002]

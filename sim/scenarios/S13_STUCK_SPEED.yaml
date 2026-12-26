@@ -1,0 +1,25 @@
+id: S13_STUCK_SPEED
+tc: TC_MIL_013
+title: Ego speed signal stuck while the ACC accelerates to a higher set speed
+description: >
+  The consistency check sees a stuck speed only while the vehicle accelerates by more
+  than 0.83 m/s² (AOU_ACC_007), so the set speed is raised just before the fault.
+duration_s: 30
+seed: 13
+ego: {speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 10.0, press: resume}
+  - {t: 10.5, press: resume}
+  - {t: 10.6, press: resume}
+faults:
+  - {type: stuck, message: VEH_Dyn, signal: ego_speed_mps, t: 11.0}
+criteria:
+  - {name: fault from the speed consistency check, check: within, after_s: 11.0, max_ms: 3000,
+     when: {fault_latched: true}, verifies: [FSR_ACC_010, TSR_ACC_013]}
+  - {name: positive request cut to 0 and cleared in the cycle of the fault, check: implies,
+     when: {fault_latched: true}, then: {request_active: false},
+     verifies: [FSR_ACC_014, TSR_ACC_017]}
+  - {name: FAULT and TOR in the cycle of the fault, check: implies, when: {fault_latched: true},
+     then: {mode: FAULT, tor: true}, verifies: [FSR_ACC_016, TSR_ACC_019]}

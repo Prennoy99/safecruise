@@ -1,0 +1,33 @@
+id: S14_MONITOR_DROPOUT
+tc: TC_MIL_014
+title: Block established on a slower lead; 2-frame dropout of the lead while AccCtrl is forced upward (D-16)
+description: >
+  The ego approaches a slower lead, so the block of FSR_ACC_002 holds and the healthy
+  controller brakes. During a 2-frame radar dropout of the lead the controller's proposal
+  is forced upward at the jerk limit. The block must hold through the dropout, so that
+  the first positive proposal is a fault.
+duration_s: 20
+seed: 143
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 50.0, speed_kmh: 80}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+faults:
+  - {type: object_dropout, object: lead, t: 3.0, frames: 2}
+  - {type: controller_output, t: 3.0, a_mps2: 2.0, rate_mps3: 2.5}
+criteria:
+  - {name: block condition holds before the dropout, check: always, window: [2.5, 2.99],
+     when: {mon_blocked: true}, verifies: []}
+  - {name: block held through the dropout, check: always, window: [3.0, 3.2],
+     when: {mon_blocked: true}, verifies: [FSR_ACC_003, TSR_ACC_003]}
+  - {name: fault in the cycle in which a positive proposal meets the block, check: implies,
+     when: {mon_blocked: true, proposed_active: true, proposed_request: [">", 0.0]},
+     then: {fault_latched: true}, verifies: [FSR_ACC_004, TSR_ACC_005]}
+  - {name: no positive request sent, check: kpi, kpi: request, max: 0.0,
+     window: [3.0, 20.0], verifies: [FSR_ACC_002, TSR_ACC_003]}
+  - {name: hazard criterion of ADR-010 (time headway < 0.5 s) never reached, check: never,
+     when: {thw_s: ["<", 0.5]}, verifies: [FSR_ACC_004]}
+  - {name: time from fault onset to fault in ms, check: within, after_s: fault,
+     when: {fault_latched: true}, report_only: true, verifies: []}

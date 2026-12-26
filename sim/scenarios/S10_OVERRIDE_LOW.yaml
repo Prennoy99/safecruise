@@ -1,0 +1,20 @@
+id: S10_OVERRIDE_LOW
+tc: TC_MIL_010
+title: Override on a 6 % uphill grade; released below 25 km/h gives STANDBY with TOR
+duration_s: 30
+seed: 101
+grade_pct: 6.0
+ego: {speed_kmh: 38}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 5.0, accel_pedal_pct: 6}
+  - {t: 20.0, accel_pedal_pct: 0}
+criteria:
+  - {name: OVERRIDE while the pedal is above 5 %, check: always, window: [5.1, 19.99],
+     when: {mode: OVERRIDE}, verifies: [SYS_ACC_009]}
+  - {name: ego speed below 25 km/h at the release, check: always, window: [19.9, 20.0],
+     when: {ego_speed_kmh: ["<", 24.0]}, verifies: []}
+  - {name: STANDBY with TOR within 100 ms of the release below 25 km/h, check: within,
+     after_s: 20.0, max_ms: 100, when: {mode: STANDBY, tor: true}, verifies: [SYS_ACC_014]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

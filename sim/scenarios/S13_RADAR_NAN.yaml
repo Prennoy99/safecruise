@@ -1,0 +1,16 @@
+id: S13_RADAR_NAN
+tc: TC_MIL_013
+title: Radar range of the lead is not a number in one message
+duration_s: 15
+seed: 132
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 46.7, speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+faults:
+  - {type: value, message: RDR_Obj1, signal: range_m, t: 10.0, until: 10.01, value: .nan}
+criteria:
+  - {name: fault in the cycle of the message, check: within, after_s: 10.0, max_ms: 0,
+     when: {fault_latched: true}, verifies: [FSR_ACC_010, TSR_ACC_013]}

@@ -1,0 +1,28 @@
+id: S14_MONITOR_STEP
+tc: TC_MIL_014
+title: "AccCtrl forced to a step of +2 m/s² toward a close lead (limit and jerk check)"
+duration_s: 35
+seed: 14
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 32.78, speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 0.5, press: gap_minus}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}
+faults:
+  - {type: controller_output, t: 20.0, a_mps2: 2.0}
+criteria:
+  - {name: "ECU reaction (to request <= 0 and inactive) plus 450 ms actuator within the FTTI of 1000 ms",
+     check: within, after_s: fault, max_ms: 550,
+     when: {request_active: false, accel_request: ["<=", 0.0]},
+     verifies: [FSR_ACC_004, TSR_ACC_005, FSR_ACC_014, TSR_ACC_017]}
+  - {name: hazard criterion of ADR-010 (time headway < 0.5 s) never reached, check: never,
+     when: {thw_s: ["<", 0.5]}, verifies: [FSR_ACC_004]}
+  - {name: FAULT and TOR in the cycle of the fault, check: implies, when: {fault_latched: true},
+     then: {mode: FAULT, tor: true}, verifies: [FSR_ACC_016, TSR_ACC_019]}
+  - {name: no fault before the injected fault, check: never, window: [0, 19.99],
+     when: {fault_latched: true}, verifies: []}
+  - {name: detected by the jerk check in the cycle of the step, check: within, after_s: fault,
+     max_ms: 0, when: {fault_latched: true}, verifies: [FSR_ACC_001, TSR_ACC_002]}

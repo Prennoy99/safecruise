@@ -1,9 +1,9 @@
 Technical safety concept
 ========================
 
-:Status: draft. Safety values set by pb on 2026-10-06 (ADR-000 D-17); the ASILs of
-         decomposed requirements follow ADR-006. Each requirement stays ``draft`` until pb
-         approves it.
+:Status: approved. Safety values set by pb on 2026-10-06 (ADR-000 D-17); the ASILs of
+         decomposed requirements follow ADR-006. The status of each requirement is in its
+         entry.
 :Applies: ISO 26262-4, clause 6 (technical safety concept), and ISO 26262-9, clause 5
           (ASIL decomposition), as applied concepts only
 
@@ -22,8 +22,9 @@ Rules that hold for all ``TSR_`` of ``AccMon``:
   :need:`TSR_ACC_017`, :need:`TSR_ACC_018` and :need:`TSR_ACC_019` follows in the same
   cycle;
 - the monitor and the controller compute the block condition of :need:`FSR_ACC_002` with
-  the same formula on the same inputs, so a healthy controller never trips
-  :need:`TSR_ACC_005`.
+  the same formula on the same inputs, and the controller cuts a positive request to
+  0 m/s² in the cycle in which the block starts (:need:`TSR_ACC_001`), so a healthy
+  controller never trips :need:`TSR_ACC_005` (ADR-013).
 
 Request limits
 --------------
@@ -37,9 +38,12 @@ Request limits
    :verification_method: test
 
    The AccCtrl component shall limit its proposed acceleration request to −3.5 to
-   +2.0 m/s² and its change to 0.025 m/s² per 10 ms cycle.
+   +2.0 m/s² and its change to 0.025 m/s² per 10 ms cycle, except that a positive request
+   may fall to 0 m/s² in one cycle.
 
    Doer side of the decomposition of :need:`FSR_ACC_001`. 0.025 m/s² per cycle is A-06.
+   The exception lets the controller meet :need:`TSR_ACC_004` in the cycle in which the
+   block starts (ADR-013); the MIL controller uses it only then.
 
 .. tsr:: Monitor limit and jerk check
    :id: TSR_ACC_002
@@ -50,12 +54,14 @@ Request limits
    :verification_method: test
 
    If the proposed acceleration request read by the AccMon component is not a number, is
-   outside −3.5 to +2.0 m/s², or differs from the proposed request of the previous cycle
-   by more than 0.026 m/s², then the AccMon component shall latch a fault.
+   outside −3.5 to +2.0 m/s², is more than 0.026 m/s² above the proposed request of the
+   previous cycle, or is more than 0.026 m/s² below the lower of that request and 0 m/s²,
+   then the AccMon component shall latch a fault.
 
    Checker side of the decomposition of :need:`FSR_ACC_001`. The jerk check allows
    0.001 m/s² per cycle above A-06 for float32 rounding, so a controller that rate-limits
-   at exactly A-06 never trips it.
+   at exactly A-06 never trips it. A positive request may fall to 0 m/s² at once
+   (ADR-013).
 
 Acceleration block
 ------------------
@@ -115,12 +121,14 @@ Driver precedence and activation
 
    The AccMon component shall set the request active flag only while it has read SET or
    RESUME pressed in ``HMI_Btn`` later than the last brake pedal pressed in ``VEH_Dyn``,
-   CANCEL pressed, main switch off, latched fault and its own initialisation.
+   CANCEL pressed, main switch off, latched fault and its own initialisation, except that a
+   latched fault does not end the ramp of :need:`TSR_ACC_018`.
 
    The monitor reads the raw button and pedal signals, not ``Hmi``. The record is also
    the monitor's view of "ACC engaged" for :need:`TSR_ACC_019`. Known weakness: a SET
    press that the controller ignores (for example below 30 km/h) still enables the
-   monitor until the next brake pedal or CANCEL press.
+   monitor until the next brake pedal or CANCEL press. The exception keeps the safe state of
+   ``SG_ACC_002``; every driver action in the list still clears the flag at once (ADR-011).
 
 .. tsr:: Monitor brake pedal and CANCEL
    :id: TSR_ACC_007
@@ -399,7 +407,9 @@ shows. These are design figures; the FTTI experiment in M4 measures them.
      - 470 ms
    * - ``SG_ACC_001`` (1000 ms)
      - Controller accelerates toward a close object (:need:`TSR_ACC_005`)
-     - 10 ms after the block condition holds
+     - 10 ms after the block condition holds (ADR-013: for a fault that rises at the
+       jerk limit the condition holds about 1 s after the fault; such a fault is judged
+       against its own time to hazard)
      - 10 ms
      - 450 ms
      - 470 ms

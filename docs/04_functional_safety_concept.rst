@@ -1,8 +1,8 @@
 Functional safety concept
 =========================
 
-:Status: draft. Safety values set by pb on 2026-10-06 (ADR-000 D-17); each requirement
-         stays ``draft`` until pb approves it.
+:Status: approved. Safety values set by pb on 2026-10-06 (ADR-000 D-17); the status of
+         each requirement is in its entry.
 :Applies: ISO 26262-3, clause 7 (functional safety concept), as applied concepts only
 
 The functional safety requirements (``FSR_``) say how the item meets each safety goal of
@@ -43,9 +43,12 @@ Fault detection
    :verification_method: test
 
    If the acceleration request proposed by the controller is outside −3.5 to +2.0 m/s²,
-   or changes faster than 2.5 m/s³, then the ACC system shall report a fault.
+   or changes faster than 2.5 m/s³ other than by a fall of a positive request to 0 m/s²,
+   then the ACC system shall report a fault.
 
-   A-04, A-05, A-06; checker rule 1. The request that leaves the ECU never exceeds the
+   A-04, A-05, A-06; checker rule 1. A positive request may fall to 0 m/s² at once, like
+   releasing the throttle (the safe state of ``SG_ACC_001``): the block of
+   :need:`FSR_ACC_002` can start while the controller accelerates (ADR-013). The request that leaves the ECU never exceeds the
    limits, because the monitor sends the limited value (:need:`FSR_ACC_014`,
    :need:`FSR_ACC_015`). This is the mechanism that removes the −8 m/s² malfunction rated
    in the HARA (ADR-003).
@@ -108,11 +111,13 @@ Fault detection
 
    The ACC system shall send an acceleration request only after a press of SET or RESUME
    that came later than the last brake pedal press, CANCEL press, main switch off,
-   reported fault and start of the ECU.
+   reported fault and start of the ECU, except that a reported fault does not end the ramp
+   of :need:`FSR_ACC_015`.
 
    Covers unintended activation, which the HARA rates as part of M1 and M2 (ADR-003),
    and "no request after CANCEL" in the safe state of ``SG_ACC_004``. The accelerator
-   override does not end the activation; the brake pedal does.
+   override does not end the activation; the brake pedal does. The exception covers the
+   fault only: brake pedal, CANCEL and main switch off end the ramp as well (ADR-011).
 
 .. fsr:: Brake pedal and CANCEL end the request
    :id: FSR_ACC_006
@@ -452,11 +457,25 @@ a real vehicle would have to show them.
 
    The M4 and M6 radar models add noise within these bounds.
 
+.. aou:: Brake lights with ACC braking
+   :id: AOU_ACC_011
+   :status: approved
+   :derives_from: FSR_ACC_001
+   :asil: C
+
+   When ``ACC_Cmd`` carries a negative acceleration request with the request active flag
+   set, the vehicle shall switch on the brake lights within 50 ms.
+
+   The braking argument below relies on following traffic being warned at the start of
+   the braking, also while the vehicle still decelerates on engine drag alone. The 50 ms
+   is the dead time of A-10. ADR-010 shows the sensitivity: with the brake lights on only
+   above 0.5 m/s² of deceleration, a follower braking at 3.5 m/s² would collide.
+
 Unintended acceleration or braking within the limits
 ----------------------------------------------------
 
 *Argument confirmed by pb on 2026-10-06 (ADR-003, consequences); the M4 MIL run checks
-the braking claim with a follower model.*
+the braking claim with a follower model, set up in ADR-010 (Experiment B) before the run.*
 
 The limit check (:need:`FSR_ACC_001`) removes requests beyond +2.0 and −3.5 m/s² and
 steps faster than 2.5 m/s³. A wrong request **within** these limits cannot be told apart
@@ -464,12 +483,13 @@ from correct control by a limit check. It remains, and is argued as follows.
 
 - **Braking within A-05 and A-06** (``SG_ACC_002``, ``HE_OS2_M2`` rated C3 at −8 m/s²).
   The deceleration builds at no more than 2.5 m/s³, so reaching −3.5 m/s² takes at least
-  1.4 s plus the actuator response, and the brake lights come on at the start. This is
+  1.4 s plus the actuator response, and the brake lights come on at the start
+  (:need:`AOU_ACC_011`). This is
   the profile of a normal ACC braking, which following traffic meets every day. The
   driver ends it with the accelerator (:need:`FSR_ACC_007`) or CANCEL
   (:need:`FSR_ACC_006`). The claim: with this build-up, a follower at a 1 s gap and
-  1.5 s reaction time does not collide, so the remainder is controllable (C1 or better)
-  rather than C3.
+  1.5 s reaction time that brakes at 3.5 m/s² does not collide, so the remainder is
+  controllable (C1 or better) rather than C3.
 - **Acceleration within A-04** (``SG_ACC_001``). Without a vehicle ahead (``HE_OS1_M1``,
   ASIL A), +2 m/s² beyond the set speed is felt and seen on the speedometer. Once a
   vehicle comes within range, :need:`FSR_ACC_002` blocks it and :need:`FSR_ACC_004` raises

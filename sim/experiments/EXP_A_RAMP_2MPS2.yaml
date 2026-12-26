@@ -1,0 +1,33 @@
+id: EXP_A_RAMP_2MPS2
+title: "ADR-013: time to hazard of the scenario-14 ramp fault (+2 m/s² at 2.5 m/s³), monitor bypassed"
+description: >
+  Set-up of ADR-010 Experiment A (steady following at 100 km/h, 1.0 s gap, 32.8 m). From
+  t = 20 s the ACC_Cmd carries a request that rises from 0 at 2.5 m/s³ to +2.0 m/s², with
+  the monitor bypassed. The time to the hazard criterion of ADR-010 (true time headway
+  below 0.5 s) is the time to hazard of this fault, against which ADR-013 judges the
+  detection and reaction of the monitor in S14_MONITOR_RAMP.
+duration_s: 30
+ideal_sensors: true
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 32.78, speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 0.5, press: gap_minus}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}    # set speed above the lead's, so the ACC follows
+faults:
+  - {type: ecu_output, t: 20.0, a_mps2: 2.0, rate_mps3: 2.5}
+criteria:
+  - name: "settled before the fault: distance at t = 19.5 to 20 s [m] (reported)"
+    check: kpi
+    kpi: min_gap_m
+    window: [19.5, 19.99]
+    report_only: true
+    verifies: [SG_ACC_001]
+  - name: "time from fault onset to time headway < 0.5 s (reported; used by ADR-013)"
+    check: within
+    after_s: fault
+    when: {thw_s: ["<", 0.5]}
+    report_only: true
+    verifies: [SG_ACC_001]

@@ -6,13 +6,11 @@ decisions that refine or change the brief are recorded as ADRs in
 [docs/decisions/](docs/decisions/). Setup decisions from the pre-M0 review:
 [ADR-000](docs/decisions/ADR-000-project-setup.md).
 
-Status: **M2 done (tag `m2`); M3 in review** on branch `m3-sysml`. Nothing in this
-repo is a result yet.
+Status: **M4 done** (branch `m4-mil`, tag `m4` after the merge). MIL results exist for the
+Python reference controller; the C code follows in M5.
 
-> **Next session starts here:** M3 on branch `m3-sysml`, plan in §10. Model, check, views
-> and ADR-009 (accepted) are in; the broken-ID demonstration failed in CI as intended.
-> Open: pb merges the M3 PR and tags `m3`. M4 (MIL) starts with the FTTI hazard criterion,
-> which pb writes before the run (§5), and tests the FAULT exit of ADR-009.
+> **Next:** M5, software requirements and embedded C (brief §12). Its plan is the first
+> commit on the branch `m5-software`.
 
 ---
 
@@ -29,8 +27,8 @@ repo is a result yet.
 | M0 | Scaffold and feasibility spikes | done | `m0` | Docker image, CI skeleton, ADR-001 (SysML spike), ADR-002 (vcan spike) |
 | M1 | Item definition, HARA, safety goals | done | `m1` | 19 hazardous events, 4 safety goals (B / C / B / B); ADR-003, ADR-004 |
 | M2 | Requirements and safety concepts | done | `m2` | 7 `STK_`, 37 `SYS_`, 17 `FSR_`, 24 `TSR_`, 10 `AOU_`; EARS lint, trace gate v1; ADR-005 to ADR-008 |
-| M3 | SysML v2 architecture | in review | — | Model, `sysml_check.py`, views in `07`; ADR-009 |
-| M4 | MIL | not started | — | Gain tuning ADR, FTTI experiment ADR (criterion written **before** the run) |
+| M3 | SysML v2 architecture | done | `m3` | Model, `sysml_check.py`, views in `07`; ADR-009 |
+| M4 | MIL | done | `m4` | 16 `TC_`, 34 scenario runs, 5 experiment runs; FTTI of `SG_ACC_001` confirmed; ADR-010 to ADR-013 |
 | M5 | Software requirements and embedded C | not started | — | |
 | M6 | SIL, back-to-back, fault injection | not started | — | Trace gate strict |
 | M7 | Verification report, safety case, ASPICE mapping, README | not started | — | |
@@ -71,7 +69,8 @@ that remain.
 |---|---|---|
 | S/E/C ratings with rationale, ASIL per hazardous event | M1 | done (approved) |
 | Safety goals: safe state (initial proposal in brief §5.4), FTTI | M1 | done (approved) |
-| FTTI hazard criterion and assumed FTTI (before the MIL run) | M4 | open |
+| FTTI hazard criterion and assumed FTTI (before the MIL run) | M4 | done: time headway < 0.5 s, +3.0 m/s² (+2.0 reported), FTTI 1000 ms (ADR-010) |
+| Follower check of the braking argument: follower braking, brake lights (ADR-010) | M4 | done: 3.5 m/s² after 1.5 s at 10 m/s³; brake lights with ACC braking (`AOU_ACC_011`) |
 | Block condition of checker rule 2: lateral band, `T_ttc`, `T_thw`, `v_close` (ADR-008) | M2 | done: ±2.5 m, 4.0 s, 2.5 s, 0.5 m/s |
 | `AccMon` block hold time `T_hold` | M2 | done: 500 ms |
 | Plausibility jump limits and speed consistency limit (checker rule 4) | M2 | done: 1 km/h, 3 m, 2 m/s, 0.5 m; 3 km/h over 1 s |
@@ -166,7 +165,7 @@ no force push, no deletion).
 ## 8. M1 plan
 
 Brief §12 M1, refined by ADR-000 D-04, D-05, D-17. Branch `m1-hara`. Items marked **(pb)**
-are pb's alone; the rest is drafting that pb reviews.
+are pb's alone.
 
 - [x] PLAN.md: M1 in progress (first commit on the branch)
 - [x] `00_item_definition.rst`: function, item boundary (brief §4.1), interfaces,
@@ -321,3 +320,78 @@ Brief §12 M3, refined by ADR-000 D-11, D-14 and ADR-001. Branch `m3-sysml`. Ite
 **Done when:** the model parses (ADR-001); rendered views (structure, state machine)
 appear in `07_architecture.rst`; the consistency check runs in CI and failed once on a
 deliberately broken ID, then passed after the revert; CI green; pb merges and tags `m3`.
+
+M3 closed 2026-10-19: PR #4 merged as `189a4b0`, tagged `m3`. CI run 39237853270 on `main`
+green.
+
+## 11. M4 plan
+
+Brief §12 M4, refined by ADR-000 D-03, D-11 to D-16, D-22 and ADR-010. Branch `m4-mil`.
+Items marked **(pb)** are pb's alone.
+
+**Before the run**
+- [x] PLAN.md: close M3, M4 plan (first commit on the branch)
+- [x] **ADR-010** (accepted by pb before any MIL code): set-up, hazard criterion and
+      assumed FTTI of Experiment A (FTTI of `SG_ACC_001`); set-up and pass criterion of
+      Experiment B (follower check of the braking argument in `04`); new `AOU_ACC_011`
+      (brake lights with ACC braking, draft)
+
+**Simulation** (`sim/`, Python, deterministic, 10 ms lockstep)
+- [x] Plant: longitudinal ego dynamics, A-10 actuator response, driving resistances,
+      receiver check of `ACC_Cmd` and request active flag (`AOU_ACC_004`, `AOU_ACC_005`),
+      brake lights (`AOU_ACC_011`)
+- [x] Traffic: scripted lead profiles, cut-in, cut-out, follower (Experiment B)
+- [x] Sensors: radar model (50 ms, 150 m, 4 objects, moving objects only, noise within
+      `AOU_ACC_010`, dropouts); `VEH_Dyn` within `AOU_ACC_007`; `HMI_Btn` at 20 ms
+- [x] Message layer: alive counter, E2E check result, error count and message age per
+      message, as the RTE inputs of D-14; fault injector (CRC, frozen and skipped counter,
+      drop, stuck value, out of range, NaN, forced controller output)
+- [x] **ADR-011** (accepted) MIL harness and model decisions (E2E modelled at the check-result level
+      until the DBC exists in M5, radar noise model, time base)
+
+**Reference controller** (`sim/mil_controller/`, float32, D-14 order)
+- [x] `Hmi`, `TgtSel`, `AccCtrl` (mode table of `AccModes.sysml`, ADR-009 FAULT exit,
+      control law of brief §5.3), `AccMon` (`TSR_ACC_002` to `TSR_ACC_019`)
+- [x] Per-tick record of the full RTE input vector and the outputs (D-22, for M6)
+
+**Scenarios and tests**
+- [x] 14 scenarios in `sim/scenarios/` (YAML) plus variants (each time gap; CRC, frozen
+      and skipped counter; scenario-14 dropout), pass criteria naming requirement IDs;
+      runner, KPIs (brief §7.3), plots into the docs build
+- [x] `08_verification_plan.rst`: one `TC_` per scenario, `level: mil`, verifying its
+      `SYS_` / `FSR_` / `TSR_` / `AOU_`
+- [x] pytest in `tests/mil/` with `@pytest.mark.tc`; `mil` CI job runs it and hands plots
+      and results to `docs-trace-gate`
+- [x] **ADR-012** (accepted) gain tuning: gains, tuning scenarios, confirmation of the ±10 % of
+      `SYS_ACC_028`
+
+**Experiments** (ADR-010)
+- [x] Experiment A and scenario 14 against the FTTI; Experiment B; results from the
+      generated artefacts into ADR-010; `SG_ACC_001` changed only by a new ADR. Measured
+      3520 ms against the assumed 1000 ms: the FTTI stands. The follower does not collide
+
+**Findings**
+- [x] **ADR-013** (accepted): the block against the jerk limit; faults that rise at the jerk
+      limit are judged against their own time to hazard
+- [x] The ramp after a fault contradicted `FSR_ACC_005` and `TSR_ACC_006`; both now name the
+      exception (ADR-011)
+- [x] Two defects corrected: main switch off did not end the ramp; the simulated radar could
+      report a negative range (ADR-011). Every scenario now also runs with five other seeds
+
+**README**
+- [x] Figure and results from the MIL runs, architecture diagram, example with output,
+      numbered steps tried on a clean clone
+
+**pb**
+- [x] **(pb)** approve `AOU_ACC_011`, `FSR_ACC_001`, `FSR_ACC_005`, `TSR_ACC_001`,
+      `TSR_ACC_002` and `TSR_ACC_006` (approved 2026-12-26)
+- [x] **(pb)** accept or change ADR-011 to ADR-013: all accepted
+
+**Done when:** all 14 scenarios run in MIL; each has pass/fail against its traced
+criteria; plots are generated into the docs build; the FTTI ADR shows assumed vs measured;
+safety goals are updated if needed (with ADR); CI green; pb merges and tags `m4`.
+
+**Carried into M5:** the interpretations and design values of ADR-011 become `SWR_`s, among
+them the end of the takeover request, which no requirement states yet; the CAN database
+defines the radar range as a signal that cannot be negative. The 37 `SYS_` are QM and stay
+`draft` until pb reviews them.

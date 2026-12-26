@@ -1,0 +1,14 @@
+id: S10_BELOW_30
+tc: TC_MIL_010
+title: SET below 30 km/h does not activate
+duration_s: 5
+seed: 103
+ego: {speed_kmh: 28}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 1.0, press: set}
+  - {t: 2.0, press: resume}
+criteria:
+  - {name: stays in STANDBY without a request, check: always, window: [0.3, 5],
+     when: {mode: STANDBY, request_active: false}, verifies: [SYS_ACC_007]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

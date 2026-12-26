@@ -81,6 +81,8 @@ preset. MC/DC reported for `AccMon` and E2E.
 ### D-09 Repository (§11.7)
 **Decision:** name `safecruise`, public on GitHub from M0, docs on GitHub Pages. README
 carries an "in progress — design and intent only, no results" banner until M7.
+**Changed in M4 (2026-12-26):** the banner stays until M7, but now says that MIL results exist
+and that the C code does not.
 
 ## Architecture
 

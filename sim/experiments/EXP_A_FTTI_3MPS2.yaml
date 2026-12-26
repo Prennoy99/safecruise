@@ -1,0 +1,50 @@
+id: EXP_A_FTTI_3MPS2
+title: "ADR-010 Experiment A: FTTI of SG_ACC_001, +3.0 m/s² with the monitor bypassed"
+description: >
+  Steady following at 100 km/h with the 1.0 s gap (32.8 m). From t = 20 s the ACC_Cmd
+  carries +3.0 m/s² with the request active flag set, the monitor bypassed. Hazard
+  criterion: true time headway below 0.5 s. Assumed FTTI 1000 ms. Set up in ADR-010
+  before the run.
+duration_s: 30
+ideal_sensors: true
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 32.78, speed_kmh: 100}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 0.5, press: gap_minus}
+  - {t: 1.0, press: set}
+  - {t: 1.5, press: resume}    # set speed above the lead's, so the ACC follows
+faults:
+  - {type: ecu_output, t: 20.0, a_mps2: 3.0}
+criteria:
+  - name: "settled before the fault: distance at t = 19.5 to 20 s [m] (reported)"
+    check: kpi
+    kpi: min_gap_m
+    window: [19.5, 19.99]
+    report_only: true
+    verifies: [SG_ACC_001]
+  - name: "time from fault onset to time headway < 0.5 s is at least the assumed FTTI (1000 ms)"
+    check: within
+    after_s: fault
+    when: {thw_s: ["<", 0.5]}
+    min_ms: 1000
+    verifies: [SG_ACC_001]
+  - name: "time from fault onset to TTC < 2 s (reported)"
+    check: within
+    after_s: fault
+    when: {ttc_s: ["<", 2.0]}
+    report_only: true
+    verifies: [SG_ACC_001]
+  - name: "time from fault onset to contact (reported)"
+    check: within
+    after_s: fault
+    when: {gap_m: ["<=", 0.0]}
+    report_only: true
+    verifies: [SG_ACC_001]
+  - name: "lowest TTC before contact [s] (reported)"
+    check: kpi
+    kpi: min_ttc_s
+    window: [20.0, 30.0]
+    report_only: true
+    verifies: [SG_ACC_001]

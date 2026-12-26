@@ -1,0 +1,30 @@
+id: S09_BRAKE
+tc: TC_MIL_009
+title: Brake pedal ends active control; RESUME reactivates with the stored set speed
+duration_s: 30
+seed: 9
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 46.7, speed_kmh: 90}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 0.6, press: resume}         # no set speed stored yet: ignored
+  - {t: 1.0, press: set}
+  - {t: 10.0, brake: true, decel_mps2: 2.0}
+  - {t: 10.5, brake: false}
+  - {t: 20.0, press: resume}
+criteria:
+  - {name: RESUME without a stored set speed is ignored, check: always, window: [0.4, 0.99],
+     when: {mode: STANDBY, set_speed_stored: false}, verifies: [SYS_ACC_006]}
+  - {name: request active cleared in the cycle of the brake pedal, check: within,
+     after_s: 10.0, max_ms: 0, when: {request_active: false},
+     verifies: [FSR_ACC_006, TSR_ACC_007]}
+  - {name: STANDBY in the cycle of the brake pedal, check: within, after_s: 10.0, max_ms: 0,
+     when: {mode: STANDBY, proposed_active: false}, verifies: [SYS_ACC_011, TSR_ACC_008]}
+  - {name: no request until the next activation, check: never, window: [10.0, 19.99],
+     when: {request_active: true}, verifies: [FSR_ACC_005, TSR_ACC_006, SYS_ACC_033]}
+  - {name: RESUME reactivates within 100 ms, check: within, after_s: 20.0, max_ms: 100,
+     when: {request_active: true}, verifies: [SYS_ACC_005]}
+  - {name: with the stored set speed, check: always, window: [20.1, 30],
+     when: {set_speed_kmh: [">=", 97.5]}, verifies: [SYS_ACC_005]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}

@@ -1,0 +1,32 @@
+id: S02_APPROACH_GAP20
+tc: TC_MIL_002
+title: Approach a slower lead and settle at the 2.0 s time gap
+duration_s: 60
+seed: 220
+ego: {speed_kmh: 100}
+objects:
+  - {name: lead, gap_m: 140, speed_kmh: 70}
+driver:
+  - {t: 0.2, main_switch: true}
+  - {t: 0.5, press: gap_plus}
+  - {t: 1.0, press: set}
+criteria:
+  - {name: time gap 2.0 s selected, check: always, window: [1.0, 60], when: {time_gap_s: 2.0},
+     verifies: [SYS_ACC_020]}
+  - {name: lead selected as target, check: within, after_s: 1.0, max_ms: 100,
+     when: {target_detected: true}, verifies: [SYS_ACC_027]}
+  - {name: ACTIVE_FOLLOW once gap control demands less, check: within, after_s: 1.0,
+     max_ms: 30000, when: {mode: ACTIVE_FOLLOW}, verifies: [SYS_ACC_008]}
+  - {name: stays in ACTIVE_FOLLOW behind the slower lead, check: always, window: [40, 60],
+     when: {mode: ACTIVE_FOLLOW}, verifies: [SYS_ACC_008]}
+  - {name: distance within 10 % of 5 m + gap x speed in steady state, check: kpi,
+     kpi: gap_error_pct, window: [45, 60], max: 10.0, verifies: [SYS_ACC_028]}
+  - {name: sent request within -3.5 to +2.0 m/s², check: kpi, kpi: request, min: -3.5, max: 2.0,
+     verifies: [SYS_ACC_030]}
+  - {name: sent request changes at most 2.5 m/s³, check: kpi, kpi: request_jerk, max: 2.51,
+     verifies: [SYS_ACC_031]}
+  - {name: proposal within limits and jerk, check: kpi, kpi: proposed_jerk, max: 2.51,
+     verifies: [TSR_ACC_001]}
+  - {name: no positive request while the monitor blocks, check: implies, when: {mon_blocked: true},
+     then: {proposed_request: ["<=", 0.0]}, verifies: [TSR_ACC_004]}
+  - {name: no fault in a fault-free run, check: never, when: {fault_latched: true}, verifies: []}
