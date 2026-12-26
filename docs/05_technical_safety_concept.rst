@@ -1,9 +1,9 @@
 Technical safety concept
 ========================
 
-:Status: draft. Safety values set by pb on 2026-10-06 (ADR-000 D-17); the ASILs of
-         decomposed requirements follow ADR-006. Each requirement stays ``draft`` until pb
-         approves it.
+:Status: approved. Safety values set by pb on 2026-10-06 (ADR-000 D-17); the ASILs of
+         decomposed requirements follow ADR-006. The status of each requirement is in its
+         entry.
 :Applies: ISO 26262-4, clause 6 (technical safety concept), and ISO 26262-9, clause 5
           (ASIL decomposition), as applied concepts only
 
@@ -31,7 +31,7 @@ Request limits
 
 .. tsr:: Controller output limits
    :id: TSR_ACC_001
-   :status: draft
+   :status: approved
    :derives_from: FSR_ACC_001
    :allocated_to: ARC_ACC_CTRL
    :asil: QM(C)
@@ -47,7 +47,7 @@ Request limits
 
 .. tsr:: Monitor limit and jerk check
    :id: TSR_ACC_002
-   :status: draft
+   :status: approved
    :derives_from: FSR_ACC_001
    :allocated_to: ARC_ACC_MON
    :asil: C(C)
@@ -113,7 +113,7 @@ Driver precedence and activation
 
 .. tsr:: Monitor activation record
    :id: TSR_ACC_006
-   :status: draft
+   :status: approved
    :derives_from: FSR_ACC_005
    :allocated_to: ARC_ACC_MON
    :asil: C

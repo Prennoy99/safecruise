@@ -1,7 +1,7 @@
 # ADR-011 — MIL harness, models and interpretations of the TSR text
 
-- **Status:** proposed
-- **Date:** 2026-12-26
+- **Status:** accepted
+- **Date:** 2026-12-26 (proposed and accepted)
 - **Decided by:** pb
 - **Relates to:** brief §7.1, §7.2, §7.4; [ADR-000](ADR-000-project-setup.md) D-03, D-12 to
   D-16, D-18, D-22; [ADR-006](ADR-006-asil-decomposition.md);
@@ -43,13 +43,19 @@ depend on these choices, so they are recorded here.
 - One tick is 10 ms: sensors, message faults, E2E check, `Hmi` → `TgtSel` → `AccCtrl` →
   `AccMon`, `ACC_Cmd`, plant and traffic. `VEH_Dyn` and `ACC_Cmd` are sent every tick,
   `HMI_Btn` every 2, `RDR_Obj1..4` every 5.
-- Runs are deterministic: each scenario fixes the seed of its sensor noise. Runs without an
-  injected fault are repeated with five other seeds. The experiments of ADR-010 run without
+- Runs are deterministic: each scenario fixes the seed of its sensor noise. The tests repeat
+  every scenario with five other seeds. The experiments of ADR-010 run without
   sensor errors.
 - Each tick records the true state, the full RTE input vector (D-22) and the outputs.
 - The simulated world runs in float64, the controller in float32 (D-12).
 - A corrupted frame counts as the next counter value, so one corrupted frame costs one
   discarded frame, not two.
+- The driver is a script and does not react by itself. In `S04_WEAK_BRAKES` and
+  `S10_LOW_SPEED` it brakes after the takeover request. Without that, both runs ended in a
+  contact with the lead long after the ACC had handed over, which says nothing about the
+  ACC. `S04_WEAK_BRAKES` uses the reaction of ADR-008, 6 m/s² about 1.5 s after the
+  takeover request: at 30 % brake effect, 3 m/s² would not avoid the contact. The lowest
+  distance is reported in both runs without a pass criterion.
 
 ### Models
 
@@ -86,6 +92,12 @@ None of these is a safety value.
    pedal, CANCEL, main switch off and the accelerator end the ramp at once (`TSR_ACC_006`,
    `TSR_ACC_007`, `TSR_ACC_009`).
 4. **Speed consistency** (`FSR_ACC_010`): the 1 s window restarts after a missed message.
+5. **Press of SET or RESUME** (`TSR_ACC_006`): the monitor counts a change from released to
+   pressed, not the level. A button held through a brake pedal press does not enable a
+   request again.
+6. **End of the takeover request**: no requirement says when the request of `SYS_ACC_013` and
+   `SYS_ACC_014` ends. It stays until the driver acts (brake pedal, accelerator above 5 %,
+   CANCEL or main switch off) or the ACC is active again.
 
 ### Changed requirements: the ramp after a fault
 
@@ -104,12 +116,12 @@ fault") would also have allowed the ramp to go on after main switch off.
 1. **Main switch off did not end the ramp.** The monitor ended it on the brake pedal, CANCEL
    and the accelerator, but not on main switch off, so braking could go on for up to 1.4 s
    (`TSR_ACC_006`). Corrected in `AccMon`.
-2. **False fault close to another vehicle.** Within centimetres of a vehicle, for example
-   when passing one in the next lane, the noise made the simulated radar report a negative
+2. **False fault close to another vehicle.** Within centimetres of a vehicle, the noise made the simulated radar report a negative
    range, and the plausibility check of `FSR_ACC_010` latched a fault. The check is right: a
    range signal cannot be negative. The radar model now reports at least 0 m, as the
    ego-speed signal already did. With one noise seed per scenario this did not show; with
-   five other seeds, 4 of 90 runs without an injected fault had the false fault.
+   five other seeds, 4 of 95 runs without an injected fault had the false fault: one while
+   passing a vehicle in the next lane, three at the contact in `S10_LOW_SPEED`.
    `tests/mil/test_robustness.py` now repeats these runs.
 
 ## Consequences
@@ -123,6 +135,8 @@ fault") would also have allowed the ramp to go on after main switch off.
   condition, so MIL cannot show their independence (ADR-006). In C each has its own copy.
 - The M5 code takes over the interpretations and design values above. A different choice
   there would show up in the back-to-back test.
-- `FSR_ACC_005` and `TSR_ACC_006` go back to `draft` and need pb's approval again.
+- `FSR_ACC_005` and `TSR_ACC_006` went back to `draft`; pb approved the new texts on
+  2026-12-26.
+- The end of the takeover request (interpretation 6) becomes a software requirement in M5.
 - The CAN database (M5) must define the radar range as a signal that cannot be negative.
 - The noise differs from the Gaussian noise named in brief §7.1.

@@ -1,8 +1,8 @@
 Functional safety concept
 =========================
 
-:Status: draft. Safety values set by pb on 2026-10-06 (ADR-000 D-17); each requirement
-         stays ``draft`` until pb approves it.
+:Status: approved. Safety values set by pb on 2026-10-06 (ADR-000 D-17); the status of
+         each requirement is in its entry.
 :Applies: ISO 26262-3, clause 7 (functional safety concept), as applied concepts only
 
 The functional safety requirements (``FSR_``) say how the item meets each safety goal of
@@ -36,7 +36,7 @@ Fault detection
 
 .. fsr:: Acceleration and jerk limits
    :id: FSR_ACC_001
-   :status: draft
+   :status: approved
    :derives_from: SG_ACC_001, SG_ACC_002
    :allocated_to: ARC_ACC_MON
    :asil: C
@@ -103,7 +103,7 @@ Fault detection
 
 .. fsr:: Request only after driver activation
    :id: FSR_ACC_005
-   :status: draft
+   :status: approved
    :derives_from: SG_ACC_001, SG_ACC_002, SG_ACC_004
    :allocated_to: ARC_ACC_MON
    :asil: C
@@ -459,7 +459,7 @@ a real vehicle would have to show them.
 
 .. aou:: Brake lights with ACC braking
    :id: AOU_ACC_011
-   :status: draft
+   :status: approved
    :derives_from: FSR_ACC_001
    :asil: C
 

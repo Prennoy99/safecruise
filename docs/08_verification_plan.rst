@@ -97,7 +97,7 @@ MIL test cases
 
    The lead brakes at 2 m/s² from 100 to 60 km/h. Pass: the ACC follows without a takeover
    request. Variant: the brakes deliver only 30 %; pass: the monitor detects the missing
-   deceleration and enters the safe state.
+   deceleration and enters the safe state. The driver brakes after the takeover request.
 
    Runs: ``S04_LEAD_BRAKES``, ``S04_WEAK_BRAKES``.
 

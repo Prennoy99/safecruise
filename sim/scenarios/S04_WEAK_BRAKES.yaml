@@ -13,6 +13,9 @@ driver:
   - {t: 0.2, main_switch: true}
   - {t: 1.0, press: set}
   - {t: 1.5, press: resume}
+  # Reaction of ADR-008: 6 m/s² about 1.5 s after the takeover request (ADR-011). The ramp
+  # of the request has ended by then, so the driver does not hide it.
+  - {t: 18.7, brake: true, decel_mps2: 6.0}
 faults:
   - {type: actuator, t: 15.0, brake_gain: 0.3}
 criteria:
@@ -28,3 +31,7 @@ criteria:
   - {name: request active cleared once the ramp reaches 0, check: within, after_s: 15.0,
      max_ms: 6000, when: {fault_latched: true, request_active: false},
      verifies: [FSR_ACC_015, TSR_ACC_018]}
+  - {name: request active cleared before the driver brakes, check: always, window: [18.68, 18.69],
+     when: {request_active: false}, verifies: [FSR_ACC_015, TSR_ACC_018]}
+  - {name: lowest distance to the lead in m, check: kpi, kpi: min_gap_m, report_only: true,
+     verifies: []}
