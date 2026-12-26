@@ -127,9 +127,58 @@ capability, which supersedes the A-04 of brief §7.6) with +2.0 m/s² reported.
 ## Consequences
 
 - New `AOU_ACC_011` in `04`, derived from `FSR_ACC_001` (ASIL C), status `draft` until pb
-  approves it; the braking argument in `04` refers to it and to Experiment B.
+  approves it (approved 2026-12-26); the braking argument in `04` refers to it and to Experiment B.
 - The results are added to this ADR in a "Results" section after the run, taken only from
   the generated MIL artefacts. `SG_ACC_001` changes only through a new ADR.
 - Not covered by an experiment: the 500 ms FTTIs of `SG_ACC_002` and `SG_ACC_004` stay
   argued by the time budget in `05`. Experiment B checks the controllability of the
   remainder of `SG_ACC_002`, not its FTTI.
+
+## Results
+
+Added on 2026-12-26 from `build/mil/results.json` and the traces of
+`python -m sim.harness.cli --experiments` at commit `369e1a2`; CI run 51921747539 passed
+the same runs. The set-up, the hazard criterion and the pass criteria above are unchanged since
+before the first run.
+
+### Experiment A
+
+Times from the start of the fault:
+
+| Fault, monitor bypassed | Time headway < 0.5 s | TTC < 2 s | Contact |
+|---|---|---|---|
+| +3.0 m/s² (`EXP_A_FTTI_3MPS2`) | **3520 ms** | 3530 ms | 5120 ms |
+| +2.0 m/s² (`EXP_A_FTTI_2MPS2`) | 4320 ms | 4520 ms | 6180 ms |
+
+- **Assumed 1000 ms, measured 3520 ms: the FTTI of `SG_ACC_001` stands** and is not raised.
+- The lowest TTC falls toward 0 s in both runs, because they go on until contact.
+- All times are within 20 ms of the hand estimate.
+
+**Scenario 14 against this FTTI** (monitor on):
+
+| Fault | (a) Reaction plus 450 ms | (b) Time headway < 0.5 s |
+|---|---|---|
+| Step to +2 m/s² (`S14_MONITOR_STEP`) | 450 ms: met | not reached |
+| Ramp to +2 m/s² at the jerk limit (`S14_MONITOR_RAMP`) | 1450 ms: **not met** | not reached |
+
+The ramp misses criterion (a). ADR-013 judges it against its own time to hazard instead,
+4710 ms with the monitor bypassed (`EXP_A_RAMP_2MPS2`). That rule was made after the result
+was known.
+
+### Experiment B
+
+| Run | Closest distance | Lowest time headway | Pass criterion (> 0 m) |
+|---|---|---|---|
+| Braking held to standstill (`EXP_B_STANDSTILL`) | **11.4 m** | 0.97 s | met |
+| Braking ends below 25 km/h (`EXP_B_FOLLOWER`) | 13.5 m | 0.97 s | met |
+
+- **The follower does not collide**, so the braking argument in `04` holds under
+  `AOU_ACC_011`. The hand estimate was 11.2 m.
+- **Deviation from the set-up:** in the first run, `EXP_B_FOLLOWER`, the braking did not hold
+  until the end. The ACC changes to STANDBY below 25 km/h (`SYS_ACC_013`), 7.0 s after the
+  start of the fault, and ramps the request out. `EXP_B_STANDSTILL` was added afterwards: the
+  faulty controller also keeps its request active, as the set-up above describes.
+- The monitor does not detect the fault while the ego moves, as expected.
+
+These are results of a model with the limits listed in ADR-011. The sensitivity to a late
+brake light was only estimated by hand, not simulated.

@@ -8,7 +8,8 @@ learning; nothing here is assessed or certified.
 
 .. important::
 
-   In progress — design and intent only, no results yet.
+   In progress. The MIL results (:doc:`08a_mil_results`) come from a model of the vehicle and
+   a Python reference controller. The C code and its tests do not exist yet.
 
 .. toctree::
    :maxdepth: 1
