@@ -23,6 +23,7 @@ learning; nothing here is assessed or certified.
    06_software_requirements
    07_architecture
    08_verification_plan
+   08a_mil_results
    09_verification_report
    10_safety_case
    11_aspice_mapping

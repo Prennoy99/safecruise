@@ -62,8 +62,8 @@ jobs:
         run: cmake --build --preset gcc14
       - name: C unit tests (Unity via CTest)
         run: ctest --preset gcc14 --output-junit "$GITHUB_WORKSPACE/reports/ctest.xml"
-      - name: Python tests
-        run: pytest --junitxml=reports/pytest.xml
+      - name: Python tests (the MIL tests run in the mil job)
+        run: pytest --ignore=tests/mil --junitxml=reports/pytest.xml
       - if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -94,8 +94,44 @@ jobs:
   mil:
     needs: image
     runs-on: ubuntu-24.04
+    container:
+      image: ${{ needs.image.outputs.ref }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - run: 'echo "Placeholder: MIL scenarios arrive in M4."'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Runs every scenario and the experiments of ADR-010, and writes the results page, the
+      # plots and the per-tick traces. Fails if a pass criterion fails.
+      - name: MIL scenarios and experiments
+        shell: bash
+        run: |
+          { echo '### MIL'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          python -m sim.harness.cli --experiments --out build/mil | tee build-mil.log || status=$?
+          grep -E '^(\[|MIL)' build-mil.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: MIL tests
+        if: success() || failure()
+        run: pytest tests/mil --junitxml=reports/pytest-mil.xml
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: junit-mil
+          path: reports/
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mil-results
+          path: |
+            build/mil/results.json
+            build/mil/results.rst
+            build/mil/plots/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mil-traces
+          path: build/mil/traces/
 
   sil-lib:
     needs: image
@@ -148,7 +184,7 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   docs-trace-gate:
-    needs: image
+    needs: [image, mil]
     runs-on: ubuntu-24.04
     container:
       image: ${{ needs.image.outputs.ref }}
@@ -157,6 +193,11 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: MIL results and plots for the docs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mil-results
+          path: build/mil
       # Order: needs.json first, then the SysML check (which reads it and renders the views),
       # then the HTML build (which shows the views). ADR-009.
       - name: Requirements export (needs.json)
