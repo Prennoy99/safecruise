@@ -11,6 +11,7 @@ writes ``tuning.json`` and ``tuning.md`` (one row per combination) with:
   at 20.5 s [km/h];
 - ``speed settle``: S01, time after 20.5 s until the speed stays within 1 km/h, up to the
   next set speed change at 40 s; 19.4 s means that it does not settle in that window [s];
+- ``speed peak accel``: S01, largest ego acceleration in the same window [m/s²];
 - ``approach undershoot``: S02 (all gaps), largest shortfall of the distance below the
   desired distance after the ego first comes within 10 % of it [%];
 - ``approach settle``: S02, latest time after which the distance stays within 10 % [s];
@@ -71,6 +72,7 @@ def _metrics(gains: tuple[float, float, float]) -> dict:
     err = s01["ego_speed_kmh"] - s01["set_speed_kmh"]
     overshoot = float(max(0.0, err[w].max()))
     settle_v = _settle_time(np.abs(err) <= 1.0, s01.t, 20.5, 39.9)
+    peak_accel = float(np.max(s01["ego_accel"][w]))
 
     undershoot, settle_d, decel = 0.0, 0.0, 0.0
     for gap in ("10", "15", "20"):
@@ -94,6 +96,7 @@ def _metrics(gains: tuple[float, float, float]) -> dict:
         "K_R": gains[2],
         "speed_overshoot_kmh": round(overshoot, 2),
         "speed_settle_s": round(settle_v, 2),
+        "speed_peak_accel_mps2": round(peak_accel, 2),
         "approach_undershoot_pct": round(max(0.0, undershoot), 1),
         "approach_settle_s": round(settle_d, 1),
         "sine_gap_error_pct": round(sine_err * 100.0, 1),
