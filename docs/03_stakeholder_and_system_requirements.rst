@@ -513,10 +513,12 @@ Limits
    :verification_method: test
 
    While the ACC system is in ACTIVE_SPEED or ACTIVE_FOLLOW, the ACC system shall change
-   its acceleration request by no more than 2.5 m/s³.
+   its acceleration request by no more than 2.5 m/s³, other than by a fall of a positive
+   request to 0 m/s².
 
    A-06, a comfort limit. The safe states of ``SG_ACC_001`` and ``SG_ACC_002`` cut or limit
-   the request faster than this.
+   the request faster than this. A positive request falls to 0 m/s² at once when the
+   acceleration block starts (ADR-013).
 
 .. sys:: TOR at the deceleration limit
    :id: SYS_ACC_032

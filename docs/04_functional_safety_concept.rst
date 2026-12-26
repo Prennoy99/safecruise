@@ -36,16 +36,19 @@ Fault detection
 
 .. fsr:: Acceleration and jerk limits
    :id: FSR_ACC_001
-   :status: approved
+   :status: draft
    :derives_from: SG_ACC_001, SG_ACC_002
    :allocated_to: ARC_ACC_MON
    :asil: C
    :verification_method: test
 
    If the acceleration request proposed by the controller is outside −3.5 to +2.0 m/s²,
-   or changes faster than 2.5 m/s³, then the ACC system shall report a fault.
+   or changes faster than 2.5 m/s³ other than by a fall of a positive request to 0 m/s²,
+   then the ACC system shall report a fault.
 
-   A-04, A-05, A-06; checker rule 1. The request that leaves the ECU never exceeds the
+   A-04, A-05, A-06; checker rule 1. A positive request may fall to 0 m/s² at once, like
+   releasing the throttle (the safe state of ``SG_ACC_001``): the block of
+   :need:`FSR_ACC_002` can start while the controller accelerates (ADR-013). The request that leaves the ECU never exceeds the
    limits, because the monitor sends the limited value (:need:`FSR_ACC_014`,
    :need:`FSR_ACC_015`). This is the mechanism that removes the −8 m/s² malfunction rated
    in the HARA (ADR-003).
